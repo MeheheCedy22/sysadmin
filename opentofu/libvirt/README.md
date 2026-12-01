@@ -22,7 +22,12 @@ tofu apply
  └─ ansible-playbook waits for cloud-init, then applies ansible/kali.yml
 ```
 
-The first run downloads about 250 MB for Kali. After that, a new headless VM is up and configured in about a minute, mostly spent on `apt`. `kali-gui` needs a few more minutes for the desktop packages.
+The first run downloads about 250 MB for Kali. After that, a new headless VM is up and configured in about 75 seconds, mostly spent on `apt`. `kali-gui` takes about 12 minutes, mostly the Xfce download. It also swaps the cloud kernel for Kali's generic one, because the cloud kernel has no GPU drivers, and reboots once.
+
+On top of your customizations, the base role makes three fixes to Kali's cloud image:
+- It keeps the network up across reboots, which the image doesn't do on its own.
+- It removes the image's automatic root login on the console.
+- It disables Ctrl+Alt+Del inside the guest.
 
 ---
 

@@ -12,6 +12,17 @@
       DHCP=ipv4
     mode: "0644"
 
+# The cloud image logs root in automatically on tty1 and the serial console, which hands
+# a root shell to anyone with console access and hides the desktop's login screen.
+- name: Remove root autologin on the consoles
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/systemd/system/getty@tty1.service.d/autologin.conf
+    - /etc/systemd/system/serial-getty@.service.d/autologin.conf
+  notify: Restart getty
+
 - name: Ignore Ctrl+Alt+Del (keystrokes from a console viewer must not reboot the VM)
   ansible.builtin.systemd_service:
     name: ctrl-alt-del.target

@@ -12,6 +12,31 @@
   when: default_target.stdout != 'graphical.target'
   changed_when: true
 
+# The cloud kernel has no GPU (DRM) drivers, so X has no screen and LightDM never shows up.
+# Both kernels have the same version and GRUB prefers the cloud one, so it must go.
+- name: Switch to the generic kernel
+  when: ansible_kernel is search('cloud')
+  block:
+    - name: Install the generic kernel
+      ansible.builtin.apt:
+        name: linux-image-amd64
+
+    - name: Remove the cloud kernel
+      ansible.builtin.apt:
+        name:
+          - linux-image-cloud-amd64
+          - "linux-image-{{ ansible_kernel }}"
+        state: absent
+        purge: true
+
+    # dpkg keeps the running kernel's files, which would keep it in the GRUB menu
+    - name: Remove the running cloud kernel's leftover boot files
+      ansible.builtin.shell: rm -f /boot/*-{{ ansible_kernel }} && update-grub
+      changed_when: true
+
+    - name: Reboot into the generic kernel
+      ansible.builtin.reboot:
+
 - name: Start display manager
   ansible.builtin.systemd_service:
     name: lightdm
