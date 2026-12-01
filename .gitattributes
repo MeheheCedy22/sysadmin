@@ -1,2 +1,23 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Normalize every text file to LF in the repository and in the working tree,
+# regardless of the contributor's core.autocrlf setting. Shell scripts run
+# inside Linux guests break with CRLF, so LF is the safe default everywhere
+# (Vagrant/Ruby, HCL, YAML and PowerShell all read LF fine).
+* text=auto eol=lf
+
+# Windows-only scripts that cmd.exe / older PowerShell expect with CRLF
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.ps1  text eol=crlf
+*.psm1 text eol=crlf
+
+# Disk images, boxes and archives are never text
+*.box   binary
+*.img   binary
+*.qcow2 binary
+*.vhd   binary
+*.vhdx  binary
+*.vmdk  binary
+*.iso   binary
+*.7z    binary
+*.xz    binary
+*.gz    binary

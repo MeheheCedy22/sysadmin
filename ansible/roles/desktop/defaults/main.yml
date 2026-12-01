@@ -1,0 +1,5 @@
+# Add kali-linux-default for the full toolset of the regular Kali desktop install
+desktop_packages:
+  - kali-desktop-xfce
+  - lightdm
+  - spice-vdagent

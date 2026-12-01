@@ -1,0 +1,27 @@
+# Customizations for the Kali VMs in opentofu/libvirt/kali*.
+# Run automatically by `tofu apply`; can also be run by hand, see opentofu/libvirt/README.md.
+- name: Configure Kali VM
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    desktop: false
+
+  pre_tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Wait for cloud-init to finish the first boot
+      ansible.builtin.command: cloud-init status --wait
+      register: cloud_init
+      changed_when: false
+      failed_when: cloud_init.rc not in [0, 2] # 2 = finished with recoverable warnings
+
+    - name: Gather facts
+      ansible.builtin.setup:
+
+  roles:
+    - base
+    - role: desktop
+      when: desktop | bool

@@ -1,0 +1,56 @@
+# Kali's cloud image applies cloud-init's netplan config on first boot only: the netplan
+# generator writes no networkd units at boot, so the VM has no network after a reboot.
+# Lexically after netplan's 10-netplan-*.network, so it only applies when those are missing.
+- name: Persistent DHCP for systemd-networkd
+  ansible.builtin.copy:
+    dest: /etc/systemd/network/90-dhcp.network
+    content: |
+      [Match]
+      Name=e*
+
+      [Network]
+      DHCP=ipv4
+    mode: "0644"
+
+- name: Ignore Ctrl+Alt+Del (keystrokes from a console viewer must not reboot the VM)
+  ansible.builtin.systemd_service:
+    name: ctrl-alt-del.target
+    masked: true
+
+# Must exist before NetworkManager is installed, otherwise it starts a second DHCP
+# client next to systemd-networkd (configured by cloud-init) and the VM gets two IPs.
+- name: Create NetworkManager config dir
+  ansible.builtin.file:
+    path: /etc/NetworkManager/conf.d
+    state: directory
+    mode: "0755"
+
+- name: Keep NetworkManager off the NICs managed by cloud-init/networkd
+  ansible.builtin.copy:
+    dest: /etc/NetworkManager/conf.d/90-cloud-init-unmanaged.conf
+    content: |
+      [keyfile]
+      unmanaged-devices=interface-name:e*
+    mode: "0644"
+  notify: Reload NetworkManager
+
+- name: Install packages
+  ansible.builtin.apt:
+    name: "{{ base_packages + extra_packages }}"
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Start qemu-guest-agent
+  ansible.builtin.systemd_service:
+    name: qemu-guest-agent
+    state: started
+
+- name: Read user accounts
+  ansible.builtin.getent:
+    database: passwd
+
+- name: Configure shell and vim
+  ansible.builtin.include_tasks: user.yml
+  loop: "{{ base_users }}"
+  loop_control:
+    loop_var: user

@@ -1,0 +1,22 @@
+base_packages:
+  - bind9-utils
+  - curl
+  - dnsutils
+  - git
+  - htop
+  - iptables
+  - net-tools
+  - network-manager
+  - qemu-guest-agent
+  - tcpdump
+  - tmux
+  - vim
+  - wget
+
+# e.g. [kali-linux-headless] for the default Kali toolset
+extra_packages: []
+
+# Users that get the shell aliases and vim config
+base_users:
+  - root
+  - "{{ ansible_user }}"

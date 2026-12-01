@@ -1,0 +1,32 @@
+- name: "{{ user }}: look up home and shell rc file"
+  ansible.builtin.set_fact:
+    user_home: "{{ getent_passwd[user][4] }}"
+    user_rc: "{{ '.zshrc' if getent_passwd[user][5] is search('zsh') else '.bashrc' }}"
+
+- name: "{{ user }}: install custom shell and vim files"
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ user_home }}/.{{ item }}"
+    owner: "{{ user }}"
+    group: "{{ getent_passwd[user][2] }}"
+    mode: "0644"
+  loop: [shell_custom, vimrc_custom]
+
+- name: "{{ user }}: source them from the rc files"
+  ansible.builtin.lineinfile:
+    path: "{{ user_home }}/{{ item.rc }}"
+    line: "source {{ user_home }}/.{{ item.custom }}"
+    create: true
+    owner: "{{ user }}"
+    group: "{{ getent_passwd[user][2] }}"
+    mode: "0644"
+  loop:
+    - { rc: "{{ user_rc }}", custom: shell_custom }
+    - { rc: .vimrc, custom: vimrc_custom }
+
+- name: "{{ user }}: colored bash prompt"
+  ansible.builtin.replace:
+    path: "{{ user_home }}/.bashrc"
+    regexp: '^#force_color_prompt=yes'
+    replace: force_color_prompt=yes
+  when: user_rc == '.bashrc'
